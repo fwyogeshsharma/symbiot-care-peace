@@ -29,6 +29,8 @@ type Stage = 'deep' | 'light' | 'rem' | 'awake' | 'unstaged';
 interface SleepSession {
   start: Date | null;
   end: Date;
+  /** A bare number sent alongside the other readings, rather than a session with a timeline. */
+  snapshot: boolean;
   inBedMinutes: number;
   stages: Record<Stage, number>;
 }
@@ -67,7 +69,17 @@ const asRecord = (value: unknown): Record<string, unknown> => {
 
 const num = (value: unknown): number => (typeof value === 'number' && value > 0 ? value : 0);
 
-const emptyStages = (): Record<Stage, number> => ({ deep: 0, light: 0, rem: 0, awake: 0, unstaged: 0 });
+// Readings sent together are stamped within moments of each other.
+const SAME_READING_MS = 60_000;
+
+const takenTogether = (a: Date, b: Date) => Math.abs(a.getTime() - b.getTime()) <= SAME_READING_MS;
+
+/** A value arrives either bare (74) or wrapped ({ bpm: 74 }, { value: 74 }). */
+const readNumber = (dataType: string, raw: unknown): number | null => {
+  const bare = typeof raw === 'number' ? raw : typeof raw === 'string' ? Number(raw) : NaN;
+  const value = Number.isFinite(bare) ? bare : metricNumber(dataType, asRecord(raw));
+  return value !== null && value > 0 ? value : null;
+};
 
 const toStage = (name: string | null): Stage => {
   if (name === 'deep' || name === 'light' || name === 'rem') return name;
@@ -75,13 +87,25 @@ const toStage = (name: string | null): Stage => {
   return 'unstaged';
 };
 
+const readStage = (raw: unknown): Stage =>
+  toStage(extractStringValue(raw, 'sleep_stage')?.toLowerCase() ?? null);
+
+const emptyStages = (): Record<Stage, number> => ({ deep: 0, light: 0, rem: 0, awake: 0, unstaged: 0 });
+
 /** Sleep sessions carry their own stage breakdown; loose stage rows are only a fallback. */
 const buildSessions = (rows: Reading[]): SleepSession[] => {
+  const stageRows = rows
+    .filter((row) => row.data_type === 'sleep_stage')
+    .map((row) => ({ ...row, at: parseISO(row.recorded_at) }));
+
   const sessions = rows
     .filter((row) => row.data_type === 'sleep')
     .map((row): SleepSession => {
       const value = asRecord(row.value);
       const minutes = asRecord(value.stage_minutes);
+      const end = parseISO(row.recorded_at);
+      const start = typeof value.start === 'string' ? parseISO(value.start) : null;
+      const snapshot = !start && !value.stage_minutes;
       const stages = emptyStages();
       stages.deep = num(minutes.deep_minutes);
       stages.light = num(minutes.light_minutes);
@@ -89,32 +113,32 @@ const buildSessions = (rows: Reading[]): SleepSession[] => {
       stages.awake =
         num(minutes.awake_minutes) + num(minutes.awake_in_bed_minutes) + num(minutes.out_of_bed_minutes);
       const staged = stages.deep + stages.light + stages.rem + stages.awake;
-      const inBedMinutes = num(value.duration_minutes) || staged;
-      stages.unstaged = Math.max(0, inBedMinutes - staged);
-      return {
-        start: typeof value.start === 'string' ? parseISO(value.start) : null,
-        end: parseISO(row.recorded_at),
-        inBedMinutes,
-        stages,
-      };
+      const inBedMinutes = readNumber('sleep', row.value) ?? staged;
+
+      // A bare duration takes its stage from the sleep_stage reading sent with it.
+      const paired = snapshot ? stageRows.find((stage) => takenTogether(stage.at, end)) : undefined;
+      if (paired) stages[readStage(paired.value)] += inBedMinutes;
+      else stages.unstaged = Math.max(0, inBedMinutes - staged);
+
+      return { start, end, snapshot, inBedMinutes, stages };
     });
   if (sessions.length) return sessions;
 
   // Group loose stages into nights: anything after 6 PM counts towards the next morning.
   const nights = new Map<number, SleepSession>();
-  rows
-    .filter((row) => row.data_type === 'sleep_stage')
-    .forEach((row) => {
+  stageRows.forEach((row) => {
       const minutes = num(asRecord(row.value).duration_minutes);
       if (!minutes) return;
-      const recordedAt = parseISO(row.recorded_at);
+      const recordedAt = row.at;
       const key = startOfDay(addHours(recordedAt, 6)).getTime();
-      const night = nights.get(key) ?? { start: null, end: recordedAt, inBedMinutes: 0, stages: emptyStages() };
-      night.stages[toStage(extractStringValue(row.value, 'sleep_stage'))] += minutes;
+      const night = nights.get(key) ?? {
+        start: null, end: recordedAt, snapshot: false, inBedMinutes: 0, stages: emptyStages(),
+      };
+      night.stages[readStage(row.value)] += minutes;
       night.inBedMinutes += minutes;
       night.end = recordedAt;
       nights.set(key, night);
-    });
+  });
   return [...nights.values()];
 };
 
@@ -192,8 +216,8 @@ export const BedPadActivity = ({ selectedPerson, dateRange }: BedPadActivityProp
     ...vital,
     readings: rows
       .filter((row) => row.data_type === vital.type)
-      .map((row) => ({ at: parseISO(row.recorded_at), value: metricNumber(vital.type, asRecord(row.value)) }))
-      .filter((r): r is { at: Date; value: number } => r.value !== null && r.value > 0),
+      .map((row) => ({ at: parseISO(row.recorded_at), value: readNumber(vital.type, row.value) }))
+      .filter((r): r is { at: Date; value: number } => r.value !== null),
   }));
 
   // Hourly points for up to about a day of readings, daily points beyond that.
@@ -246,7 +270,7 @@ export const BedPadActivity = ({ selectedPerson, dateRange }: BedPadActivityProp
   }));
   const allStageMinutes = stageTotals.reduce((sum, s) => sum + s.minutes, 0);
 
-  const staged = sessions.filter((s) => asleepMinutes(s) > 0);
+  const staged = sessions.filter((s) => asleepMinutes(s) + s.stages.awake > 0);
   const stagedInBed = staged.reduce((sum, s) => sum + s.inBedMinutes, 0);
   const efficiency =
     stagedInBed > 0
@@ -262,7 +286,7 @@ export const BedPadActivity = ({ selectedPerson, dateRange }: BedPadActivityProp
         : '—',
       unit: '',
       detail: [
-        `${sessions.length} sleep session${sessions.length === 1 ? '' : 's'}`,
+        `${sessions.length} sleep reading${sessions.length === 1 ? '' : 's'}`,
         efficiency === null ? null : `${efficiency}% efficiency`,
       ]
         .filter(Boolean)
@@ -284,7 +308,7 @@ export const BedPadActivity = ({ selectedPerson, dateRange }: BedPadActivityProp
     }),
   ];
 
-  // Averages of the vitals sampled while each session was in progress.
+  // Vitals sent with a snapshot, or sampled while a session was in progress.
   const recentSessions = sessions
     .slice(-10)
     .reverse()
@@ -295,7 +319,9 @@ export const BedPadActivity = ({ selectedPerson, dateRange }: BedPadActivityProp
         start,
         vitals: vitals.map((vital) => {
           const values = vital.readings
-            .filter((r) => r.at >= start && r.at <= session.end)
+            .filter((r) =>
+              session.snapshot ? takenTogether(r.at, session.end) : r.at >= start && r.at <= session.end,
+            )
             .map((r) => r.value);
           return {
             label: vital.label,
@@ -445,14 +471,16 @@ export const BedPadActivity = ({ selectedPerson, dateRange }: BedPadActivityProp
       {recentSessions.length > 0 && (
         <Card>
           <CardHeader>
-            <CardTitle>Recent Sleep Sessions</CardTitle>
+            <CardTitle>Recent Sleep Readings</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="space-y-3 max-h-[600px] overflow-y-auto pr-2">
               {recentSessions.map(({ session, start, vitals: sessionVitals }) => (
                 <div key={session.end.getTime()} className="py-3 border-b last:border-0">
                   <p className="text-sm font-medium">
-                    {format(start, 'MMM dd, yyyy HH:mm')} – {format(session.end, 'HH:mm')}
+                    {session.snapshot
+                      ? format(session.end, 'MMM dd, yyyy HH:mm')
+                      : `${format(start, 'MMM dd, yyyy HH:mm')} – ${format(session.end, 'HH:mm')}`}
                   </p>
                   <p className="text-xs text-muted-foreground">
                     In bed {formatMinutes(session.inBedMinutes)}
