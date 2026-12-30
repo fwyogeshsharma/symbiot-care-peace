@@ -482,11 +482,15 @@ const AllHealthMetrics = ({ selectedPersonId }: AllHealthMetricsProps) => {
                         )}
                       </div>
 
-                      {getPreferredRange(metric.dataType) && (
-                        <p className="text-[11px] text-muted-foreground">
-                          {t('healthMetrics.preferredRange', 'Preferred')}: {getPreferredRange(metric.dataType)!.label}
-                        </p>
-                      )}
+                      {/* Kept as a blank line when there is no range, so graphs line up across cards. */}
+                      <p
+                        className="truncate text-[11px] text-muted-foreground"
+                        title={getPreferredRange(metric.dataType)?.label}
+                      >
+                        {getPreferredRange(metric.dataType)
+                          ? `${t('healthMetrics.preferredRange', 'Preferred')}: ${getPreferredRange(metric.dataType)!.label}`
+                          : '\u00A0'}
+                      </p>
 
                       {/* Two points is the minimum that says anything about direction. */}
                       {metric.series.length > 1 && (
