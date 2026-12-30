@@ -16,15 +16,12 @@ import {
   Grid2X2,
   LayoutGrid
 } from 'lucide-react';
-import SimulatedRoomFeed, { type Room } from './SimulatedRoomFeed';
 
-// A camera with a youtubeId plays that stream; the others are animated demo feeds until
-// real camera streams are connected.
-const HOME_CAMERAS: { id: string; name: string; location: string; room?: Room; youtubeId?: string }[] = [
+// Public live streams on YouTube, standing in until real home cameras are connected.
+const HOME_CAMERAS: { id: string; name: string; location: string; youtubeId: string }[] = [
   { id: 'outdoor', name: 'Times Square', location: 'EarthCam public stream', youtubeId: 'ZxCeWQ3Lcig' },
   { id: 'venice-beach', name: 'Venice Beach', location: 'Teleport.camera public stream', youtubeId: 'EO_1LWqsCNE' },
   { id: 'venice-beach-2', name: 'Venice Beach', location: 'Teleport.camera public stream', youtubeId: 'EO_1LWqsCNE' },
-  { id: 'bedroom', name: 'Bedroom', location: 'First floor', room: 'bedroom' },
 ];
 
 interface CameraCardProps {
@@ -106,18 +103,14 @@ const CameraCard = ({
             </div>
           ) : (
             <>
-              {camera.youtubeId ? (
-                <iframe
-                  className="absolute inset-0 h-full w-full border-0"
-                  src={`https://www.youtube.com/embed/${camera.youtubeId}?autoplay=1&mute=1&playsinline=1`}
-                  title={camera.name}
-                  allow="autoplay; encrypted-media; picture-in-picture"
-                  referrerPolicy="strict-origin-when-cross-origin"
-                  allowFullScreen
-                />
-              ) : (
-                <SimulatedRoomFeed room={camera.room!} />
-              )}
+              <iframe
+                className="absolute inset-0 h-full w-full border-0"
+                src={`https://www.youtube.com/embed/${camera.youtubeId}?autoplay=1&mute=1&playsinline=1`}
+                title={camera.name}
+                allow="autoplay; encrypted-media; picture-in-picture"
+                referrerPolicy="strict-origin-when-cross-origin"
+                allowFullScreen
+              />
               {/* Overlay with timestamp */}
               <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 to-transparent px-2 py-1 pointer-events-none">
                 <div className="flex items-center justify-between">
@@ -126,7 +119,7 @@ const CameraCard = ({
                   </p>
                   <span className="text-green-400 text-[10px] font-mono flex items-center gap-1">
                     <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" />
-                    {camera.youtubeId ? 'LIVE' : 'DEMO'}
+                    LIVE
                   </span>
                 </div>
               </div>
@@ -162,12 +155,12 @@ const CameraGrid = ({ title }: CameraGridProps) => {
   const [cameraStates, setCameraStates] = useState<Record<string, { isConnected: boolean; isLoading: boolean }>>(() => {
     const initial: Record<string, { isConnected: boolean; isLoading: boolean }> = {};
     HOME_CAMERAS.forEach(cam => {
-      initial[cam.id] = { isConnected: false, isLoading: false };
+      initial[cam.id] = { isConnected: true, isLoading: false };
     });
     return initial;
   });
   const [fullscreenCamera, setFullscreenCamera] = useState<string | null>(null);
-  const [allConnected, setAllConnected] = useState(false);
+  const [allConnected, setAllConnected] = useState(true);
   const gridRef = useRef<HTMLDivElement>(null);
 
   const handleConnect = (cameraId: string) => {

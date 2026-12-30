@@ -460,20 +460,28 @@ const AllHealthMetrics = ({ selectedPersonId }: AllHealthMetricsProps) => {
                           <p className="text-xs text-muted-foreground truncate">
                             {metric.descriptor.label}
                           </p>
-                          <p
-                            className={`text-xl font-semibold leading-tight ${
-                              metric.latest ? '' : 'text-muted-foreground/50'
-                            }`}
-                          >
-                            {metric.latest
+                          {(() => {
+                            const text = metric.latest
                               ? formatMetricValue(metric.dataType, metric.latest.latest_value, metric.latest.latest_unit)
-                              : '—'}
-                            {metric.latest && metric.unit && (
-                              <span className="ml-1 text-xs font-normal text-muted-foreground">
-                                {metric.unit}
-                              </span>
-                            )}
-                          </p>
+                              : '—';
+                            // A unit only makes sense after a number, not after "Open" or a time.
+                            const isNumber = /^-?[\d./]+$/.test(text);
+                            return (
+                              <p
+                                title={text}
+                                className={`truncate text-xl font-semibold leading-tight ${
+                                  metric.latest ? '' : 'text-muted-foreground/50'
+                                }`}
+                              >
+                                {text}
+                                {metric.latest && metric.unit && isNumber && (
+                                  <span className="ml-1 text-xs font-normal text-muted-foreground">
+                                    {metric.unit}
+                                  </span>
+                                )}
+                              </p>
+                            );
+                          })()}
                         </div>
                         {metric.count > 0 && (
                           <Badge variant="secondary" className="shrink-0 text-[10px]">

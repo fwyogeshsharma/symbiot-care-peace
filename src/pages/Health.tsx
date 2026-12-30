@@ -15,7 +15,6 @@ import Header from '@/components/layout/Header';
 import { OnboardingTour, useShouldShowTour } from '@/components/help/OnboardingTour';
 import { HelpTooltip } from '@/components/help/HelpTooltip';
 import { useTranslation } from 'react-i18next';
-import { AlertNotificationDialog } from '@/components/dashboard/AlertNotificationDialog';
 import { toast } from 'sonner';
 import { Footer } from '@/components/Footer';
 import { ToiletHealthInsights } from '@/components/dashboard/ToiletHealthInsights';
@@ -28,7 +27,6 @@ const Health = () => {
   const queryClient = useQueryClient();
   const [realtimeData, setRealtimeData] = useState<any[]>([]);
   const { selectedPersonId, setSelectedPersonId } = useElderly();
-  const [newAlert, setNewAlert] = useState<any>(null);
   const [dateRange] = useState(getDateRangePreset('last30days'));
   const shouldShowTour = useShouldShowTour();
 
@@ -211,21 +209,8 @@ const Health = () => {
           table: 'alert_recipients',
           filter: `user_id=eq.${user.id}`
         },
-        async (payload) => {
-          console.log('New alert for user:', payload);
+        () => {
           refetchAlerts();
-
-          // Fetch full alert details with elderly person info
-          const recipientData = payload.new as any;
-          const { data: fullAlert } = await supabase
-            .from('alerts')
-            .select('*, elderly_persons(full_name)')
-            .eq('id', recipientData.alert_id)
-            .single();
-
-          if (fullAlert) {
-            setNewAlert(fullAlert);
-          }
         }
       )
       .subscribe();
@@ -246,35 +231,10 @@ const Health = () => {
     );
   }
 
-  const handleAlertClose = () => {
-    setNewAlert(null);
-  };
-
-  const handleAlertAcknowledge = async (alertId: string) => {
-    try {
-      await supabase
-        .from('alerts')
-        .update({ status: 'acknowledged' })
-        .eq('id', alertId);
-
-      refetchAlerts();
-      setNewAlert(null);
-    } catch (error) {
-      console.error('Error acknowledging alert:', error);
-    }
-  };
-
   return (
     <div className="min-h-screen bg-background">
       <OnboardingTour runTour={shouldShowTour} />
       <Header title={t('health.title')} subtitle={t('health.subtitle')} />
-
-      {/* Alert Notification Dialog */}
-      <AlertNotificationDialog
-        newAlert={newAlert}
-        onClose={handleAlertClose}
-        onAcknowledge={handleAlertAcknowledge}
-      />
 
       <main className="container mx-auto px-4 py-4 sm:py-6 lg:py-8">
         {/* Page Header */}

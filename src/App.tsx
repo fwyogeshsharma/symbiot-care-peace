@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { AuthProvider } from "./contexts/AuthContext";
 import { ElderlyProvider } from "./contexts/ElderlyContext";
+import { GlobalAlertPopup } from "./components/GlobalAlertPopup";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import { Chatbot } from "./components/Chatbot";
 import "./i18n/config";
@@ -51,6 +52,7 @@ const App = () => (
       <BrowserRouter>
         <AuthProvider>
           <ElderlyProvider>
+            <GlobalAlertPopup />
           <Chatbot />
           <Routes>
             <Route path="/" element={<Index />} />

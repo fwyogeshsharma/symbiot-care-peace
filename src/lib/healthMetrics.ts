@@ -203,6 +203,60 @@ const isWeightPounds = (unit: string | null | undefined): boolean => {
   return normalized === 'lb' || normalized === 'lbs' || normalized === 'pound' || normalized === 'pounds';
 };
 
+/** Wording for on/off readings: [when true, when false]. */
+const STATE_LABELS: Record<string, [string, string]> = {
+  fall_detected: ['Fall detected', 'No fall'],
+  motion_detected: ['Motion', 'No motion'],
+  button_pressed: ['Pressed', 'Not pressed'],
+  occupancy: ['Occupied', 'Empty'],
+  chair_status: ['Occupied', 'Empty'],
+  door_status: ['Open', 'Closed'],
+  medication_taken: ['Taken', 'Not taken'],
+  recording_status: ['Recording', 'Not recording'],
+  system_status: ['Online', 'Offline'],
+};
+
+const words = (text: string): string => humanize(text.trim());
+
+const describeState = (dataType: string, value: unknown): string | null => {
+  if (typeof value === 'boolean') {
+    const [on, off] = STATE_LABELS[dataType] ?? ['Yes', 'No'];
+    return value ? on : off;
+  }
+  if (typeof value === 'number') return String(Math.round(value * 100) / 100);
+  if (typeof value !== 'string' || !value.trim()) return null;
+  if (value === 'true' || value === 'false') return describeState(dataType, value === 'true');
+  // ISO timestamps, as sent for "last opened" and "next dose time".
+  if (/^\d{4}-\d{2}-\d{2}T/.test(value)) {
+    const date = new Date(value);
+    if (!Number.isNaN(date.getTime())) {
+      return date.toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+    }
+  }
+  return words(value);
+};
+
+/**
+ * Text for a reading that is not a plain number: on/off states, words, times, or a small
+ * object of those. Device types each choose their own keys, so none are assumed.
+ */
+const textValue = (dataType: string, value: unknown): string | null => {
+  const record = asRecord(value);
+  if (!record) return describeState(dataType, value);
+
+  const entries = Object.entries(record).filter(([, v]) => v !== null && v !== '');
+  if (entries.length === 1) {
+    const [, only] = entries[0];
+    return asRecord(only) ? textValue(dataType, only) : describeState(dataType, only);
+  }
+
+  const parts = entries.slice(0, 3).flatMap(([key, v]) => {
+    const text = asRecord(v) ? textValue(dataType, v) : describeState(dataType, v);
+    return text === null ? [] : [`${words(key)}: ${text}`];
+  });
+  return parts.length ? parts.join(', ') : null;
+};
+
 /**
  * Display string for a reading. Blood pressure is the one genuinely two-number metric,
  * so it renders as systolic/diastolic rather than losing half the reading.
@@ -253,7 +307,13 @@ export const formatMetricValue = (dataType: string, value: unknown, unit?: strin
     return typeof efficiency === 'number' ? `${duration} · ${Math.round(efficiency)}%` : duration;
   }
 
+  // For on/off metrics the state is the reading, even if a number (confidence etc.) rides along.
+  if (dataType in STATE_LABELS && record) {
+    const flag = Object.values(record).find((v) => typeof v === 'boolean');
+    if (flag !== undefined) return describeState(dataType, flag)!;
+  }
+
   const numeric = metricNumber(dataType, value);
-  if (numeric === null) return '—';
+  if (numeric === null) return textValue(dataType, value) ?? '—';
   return numeric.toFixed(descriptor.precision);
 };

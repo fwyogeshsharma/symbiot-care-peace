@@ -36,7 +36,8 @@ export const AlertNotificationDialog = ({ newAlert, onClose, onAcknowledge }: Al
       // Play notification sound
       playNotificationSound(newAlert.severity);
     }
-  }, [newAlert]);
+    // Keyed on the id, so a refetch of the same alert does not replay the notification.
+  }, [newAlert?.id]);
 
   const playNotificationSound = (severity: string) => {
     // You can add different sounds based on severity
@@ -103,7 +104,7 @@ export const AlertNotificationDialog = ({ newAlert, onClose, onAcknowledge }: Al
   if (!newAlert) return null;
 
   return (
-    <Dialog open={isOpen} onOpenChange={setIsOpen}>
+    <Dialog open={isOpen} onOpenChange={(open) => !open && handleClose()}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <div className="flex items-center gap-3">
