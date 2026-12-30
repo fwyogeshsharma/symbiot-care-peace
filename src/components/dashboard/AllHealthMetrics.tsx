@@ -225,7 +225,7 @@ const AllHealthMetrics = ({ selectedPersonId }: AllHealthMetricsProps) => {
     enabled: !!selectedPersonId && latestTimes.length > 0,
   });
 
-  /** "Device name · Type" of whatever sent this metric's latest reading, if known. */
+  /** "Device name (Type)" of whatever sent this metric's latest reading, if known. */
   const sourceLabel = (latest: MetricRollup): string | null => {
     const time = new Date(latest.latest_recorded_at).getTime();
     const sender = [...latestSenders, ...readings].find(
@@ -237,7 +237,7 @@ const AllHealthMetrics = ({ selectedPersonId }: AllHealthMetricsProps) => {
     const type = deviceTypeNames[device.device_type] ?? device.device_type.replace(/_/g, ' ');
     return type.toLowerCase() === device.device_name.toLowerCase()
       ? device.device_name
-      : `${device.device_name} · ${type}`;
+      : `${device.device_name} (${type})`;
   };
 
   // Null on web, where there are no Health Connect permissions to report on.

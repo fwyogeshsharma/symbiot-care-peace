@@ -18,12 +18,13 @@ import {
 } from 'lucide-react';
 import SimulatedRoomFeed, { type Room } from './SimulatedRoomFeed';
 
-// Indoor cameras. These are animated demo feeds until real camera streams are connected.
-const HOME_CAMERAS: { id: string; name: string; location: string; room: Room }[] = [
-  { id: 'living-room', name: 'Living Room', location: 'Ground floor', room: 'living' },
-  { id: 'kitchen', name: 'Kitchen', location: 'Ground floor', room: 'kitchen' },
+// A camera with a youtubeId plays that stream; the others are animated demo feeds until
+// real camera streams are connected.
+const HOME_CAMERAS: { id: string; name: string; location: string; room?: Room; youtubeId?: string }[] = [
+  { id: 'outdoor', name: 'Times Square', location: 'EarthCam public stream', youtubeId: 'ZxCeWQ3Lcig' },
+  { id: 'venice-beach', name: 'Venice Beach', location: 'Teleport.camera public stream', youtubeId: 'EO_1LWqsCNE' },
+  { id: 'venice-beach-2', name: 'Venice Beach', location: 'Teleport.camera public stream', youtubeId: 'EO_1LWqsCNE' },
   { id: 'bedroom', name: 'Bedroom', location: 'First floor', room: 'bedroom' },
-  { id: 'hallway', name: 'Hallway', location: 'First floor', room: 'hallway' },
 ];
 
 interface CameraCardProps {
@@ -105,7 +106,18 @@ const CameraCard = ({
             </div>
           ) : (
             <>
-              <SimulatedRoomFeed room={camera.room} />
+              {camera.youtubeId ? (
+                <iframe
+                  className="absolute inset-0 h-full w-full border-0"
+                  src={`https://www.youtube.com/embed/${camera.youtubeId}?autoplay=1&mute=1&playsinline=1`}
+                  title={camera.name}
+                  allow="autoplay; encrypted-media; picture-in-picture"
+                  referrerPolicy="strict-origin-when-cross-origin"
+                  allowFullScreen
+                />
+              ) : (
+                <SimulatedRoomFeed room={camera.room!} />
+              )}
               {/* Overlay with timestamp */}
               <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 to-transparent px-2 py-1 pointer-events-none">
                 <div className="flex items-center justify-between">
@@ -114,7 +126,7 @@ const CameraCard = ({
                   </p>
                   <span className="text-green-400 text-[10px] font-mono flex items-center gap-1">
                     <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" />
-                    DEMO
+                    {camera.youtubeId ? 'LIVE' : 'DEMO'}
                   </span>
                 </div>
               </div>
