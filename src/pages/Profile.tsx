@@ -16,6 +16,7 @@ import { useTranslation } from 'react-i18next';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 import { AvatarUpload } from '@/components/profile/AvatarUpload';
 import { Footer } from '@/components/Footer';
+import { formatUsPhone, joinAddress, splitAddress, US_PHONE_REGEX, US_ZIP_REGEX } from '@/lib/contactFormat';
 
 const Profile = () => {
   const { user, userRole, signOut } = useAuth();
@@ -44,7 +45,7 @@ const Profile = () => {
   const [formData, setFormData] = useState({
     full_name: profile?.full_name || '',
     phone: profile?.phone || '',
-    postal_address: profile?.postal_address || '',
+    ...splitAddress(profile?.postal_address),
   });
 
   // Update form when profile loads
@@ -52,8 +53,8 @@ const Profile = () => {
     if (profile) {
       setFormData({
         full_name: profile.full_name || '',
-        phone: profile.phone || '',
-        postal_address: (profile as any).postal_address || '',
+        phone: formatUsPhone(profile.phone || ''),
+        ...splitAddress(profile.postal_address),
       });
     }
   }, [profile]);
@@ -101,25 +102,29 @@ const Profile = () => {
       return;
     }
 
-    if (!formData.phone || formData.phone.trim().length < 10) {
+    if (!US_PHONE_REGEX.test(formData.phone)) {
       toast({
         title: t('profile.updateFailed'),
-        description: t('profile.phoneRequired') || 'Phone number is required (minimum 10 digits)',
+        description: 'Phone number must be in the format +1-XXX-YYY-ZZZZ',
         variant: "destructive",
       });
       return;
     }
 
-    if (!formData.postal_address || formData.postal_address.trim().length < 5) {
+    if (formData.street.trim().length < 5 || !formData.city.trim() || !formData.state.trim() || !US_ZIP_REGEX.test(formData.zip)) {
       toast({
         title: t('profile.updateFailed'),
-        description: t('profile.postalAddressRequired') || 'Postal address is required (minimum 5 characters)',
+        description: 'Enter the street address, city, state and 5-digit ZIP code',
         variant: "destructive",
       });
       return;
     }
 
-    updateProfileMutation.mutate(formData);
+    updateProfileMutation.mutate({
+      full_name: formData.full_name,
+      phone: formData.phone,
+      postal_address: joinAddress(formData),
+    });
   };
 
   const getRoleColor = (role: string | null) => {
@@ -228,8 +233,7 @@ const Profile = () => {
                   <div className="space-y-2">
                     <Label htmlFor="full_name" className="flex items-center gap-2">
                       <User className="w-4 h-4" />
-                      {t('auth.fullName')}
-                      <span className="text-destructive">*</span>
+                      <span>{t('auth.fullName')}<span className="text-destructive">*</span></span>
                     </Label>
                     <Input
                       id="full_name"
@@ -245,14 +249,13 @@ const Profile = () => {
                   <div className="space-y-2">
                     <Label htmlFor="phone" className="flex items-center gap-2">
                       <Phone className="w-4 h-4" />
-                      {t('auth.phone')}
-                      <span className="text-destructive">*</span>
+                      <span>{t('auth.phone')}<span className="text-destructive">*</span></span>
                     </Label>
                     <Input
                       id="phone"
                       type="tel"
                       value={formData.phone}
-                      onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                      onChange={(e) => setFormData({ ...formData, phone: formatUsPhone(e.target.value) })}
                       disabled={!isEditing}
                       placeholder={t('profile.enterPhone')}
                       required
@@ -283,19 +286,32 @@ const Profile = () => {
                   <div className="space-y-2">
                     <Label htmlFor="postal_address" className="flex items-center gap-2">
                       <MapPin className="w-4 h-4" />
-                      {t('profile.postalAddress') || 'Postal Address'}
-                      <span className="text-destructive">*</span>
+                      <span>{t('profile.postalAddress') || 'Postal Address'}<span className="text-destructive">*</span></span>
                     </Label>
                     <Input
                       id="postal_address"
                       type="text"
-                      value={formData.postal_address}
-                      onChange={(e) => setFormData({ ...formData, postal_address: e.target.value })}
+                      value={formData.street}
+                      onChange={(e) => setFormData({ ...formData, street: e.target.value })}
                       disabled={!isEditing}
-                      placeholder={t('profile.enterPostalAddress') || 'Enter your postal address'}
+                      placeholder="Street address"
                       className={!isEditing ? 'bg-muted' : ''}
                       required
                     />
+                    <div className="grid grid-cols-[2fr_1fr_1fr] gap-2">
+                      {(['city', 'state', 'zip'] as const).map((field) => (
+                        <Input
+                          key={field}
+                          aria-label={field === 'zip' ? 'ZIP code' : field}
+                          value={formData[field]}
+                          onChange={(e) => setFormData({ ...formData, [field]: e.target.value })}
+                          disabled={!isEditing}
+                          placeholder={field === 'zip' ? 'ZIP' : field === 'city' ? 'City' : 'State'}
+                          className={!isEditing ? 'bg-muted' : ''}
+                          required
+                        />
+                      ))}
+                    </div>
                   </div>
                 </div>
 
@@ -317,8 +333,8 @@ const Profile = () => {
                         setIsEditing(false);
                         setFormData({
                           full_name: profile?.full_name || '',
-                          phone: profile?.phone || '',
-                          postal_address: (profile as any)?.postal_address || '',
+                          phone: formatUsPhone(profile?.phone || ''),
+                          ...splitAddress(profile?.postal_address),
                         });
                       }}
                     >

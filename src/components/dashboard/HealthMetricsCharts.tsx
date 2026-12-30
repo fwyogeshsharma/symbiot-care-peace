@@ -1,7 +1,8 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend, BarChart, Bar } from 'recharts';
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend, BarChart, Bar, ReferenceArea } from 'recharts';
+import { getPreferredRange } from '@/lib/preferredRanges';
 import { format, subDays } from 'date-fns';
 import { de, es, fr, frCA, enUS, Locale } from 'date-fns/locale';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -415,10 +416,21 @@ const HealthMetricsCharts = ({ open, onOpenChange, selectedPersonId }: HealthMet
       );
     }
 
+    const range = getPreferredRange(dataType);
+
     return (
+      <>
+      {range && (
+        <p className="text-sm text-muted-foreground mb-2">
+          {t('healthMetrics.preferredRange', 'Preferred')}: {range.label} (shaded)
+        </p>
+      )}
       <ResponsiveContainer width="100%" height={300}>
         <LineChart data={data}>
           <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+          {range && (
+            <ReferenceArea y1={range.min} y2={range.max} fill="hsl(var(--success))" fillOpacity={0.12} ifOverflow="extendDomain" />
+          )}
           <XAxis
             dataKey="timestamp"
             stroke="hsl(var(--muted-foreground))"
@@ -453,6 +465,7 @@ const HealthMetricsCharts = ({ open, onOpenChange, selectedPersonId }: HealthMet
           />
         </LineChart>
       </ResponsiveContainer>
+      </>
     );
   };
 
@@ -680,6 +693,9 @@ const HealthMetricsCharts = ({ open, onOpenChange, selectedPersonId }: HealthMet
             <TabsContent value="blood_pressure" className="mt-4">
               <Card className="p-4">
                 <h3 className="text-lg font-semibold mb-4">{t('healthMetrics.charts.bloodPressureOverTime')}</h3>
+                <p className="text-sm text-muted-foreground mb-2">
+                  {t('healthMetrics.preferredRange', 'Preferred')}: {getPreferredRange('blood_pressure')!.label}
+                </p>
                 {renderBloodPressureChart()}
               </Card>
             </TabsContent>

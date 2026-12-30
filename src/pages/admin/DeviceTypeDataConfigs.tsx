@@ -218,7 +218,7 @@ const DeviceTypeDataConfigs = () => {
                     <form onSubmit={handleSubmit} className="space-y-4">
                       <div className="grid grid-cols-2 gap-4">
                         <div className="space-y-2">
-                          <Label htmlFor="data_type">Data Type Code *</Label>
+                          <Label htmlFor="data_type">Data Type Code*</Label>
                           <Input
                             id="data_type"
                             value={formData.data_type}
@@ -230,7 +230,7 @@ const DeviceTypeDataConfigs = () => {
                         </div>
 
                         <div className="space-y-2">
-                          <Label htmlFor="display_name">Display Name *</Label>
+                          <Label htmlFor="display_name">Display Name*</Label>
                           <Input
                             id="display_name"
                             value={formData.display_name}
@@ -253,7 +253,7 @@ const DeviceTypeDataConfigs = () => {
                         </div>
 
                         <div className="space-y-2">
-                          <Label htmlFor="value_type">Value Type *</Label>
+                          <Label htmlFor="value_type">Value Type*</Label>
                           <Select
                             value={formData.value_type}
                             onValueChange={(value) => setFormData({ ...formData, value_type: value })}
@@ -282,7 +282,7 @@ const DeviceTypeDataConfigs = () => {
                       </div>
 
                       <div className="space-y-2">
-                        <Label htmlFor="sample_data_config">Sample Data Config (JSON) *</Label>
+                        <Label htmlFor="sample_data_config">Sample Data Config (JSON)*</Label>
                         <Textarea
                           id="sample_data_config"
                           value={formData.sample_data_config}

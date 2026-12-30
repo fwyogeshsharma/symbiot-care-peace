@@ -1077,7 +1077,7 @@
     "discovery": {
       "title": "Découvrir un Nouvel Appareil",
       "description": "Entrez les détails de l'appareil pour démarrer le processus d'appairage",
-      "deviceId": "ID de l'Appareil *",
+      "deviceId": "ID de l'Appareil*",
       "deviceIdPlaceholder": "ex. SENSOR-12345 ou adresse MAC",
       "deviceType": "Type d'Appareil (Optionnel)",
       "selectDeviceType": "Sélectionner le type d'appareil",

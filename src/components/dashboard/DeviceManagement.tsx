@@ -432,7 +432,7 @@ const DeviceManagement = ({ selectedPersonId }: DeviceManagementProps) => {
         {!showApiKey ? (
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="device-type">{t('devices.register.deviceType')} *</Label>
+              <Label htmlFor="device-type">{t('devices.register.deviceType')}*</Label>
               <Select value={deviceType} onValueChange={setDeviceType} required>
                 <SelectTrigger id="device-type">
                   <SelectValue placeholder={t('devices.register.selectDeviceType')} />
@@ -455,7 +455,7 @@ const DeviceManagement = ({ selectedPersonId }: DeviceManagementProps) => {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="device-name">{t('devices.register.deviceName')} *</Label>
+              <Label htmlFor="device-name">{t('devices.register.deviceName')}*</Label>
               <Input
                 id="device-name"
                 value={deviceName}
@@ -515,7 +515,7 @@ const DeviceManagement = ({ selectedPersonId }: DeviceManagementProps) => {
             )}
 
             <div className="space-y-2">
-              <Label htmlFor="device-id">{t('devices.register.deviceId')} *</Label>
+              <Label htmlFor="device-id">{t('devices.register.deviceId')}*</Label>
               <Input
                 id="device-id"
                 value={deviceId}

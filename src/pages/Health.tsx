@@ -1,3 +1,4 @@
+import { useElderly } from '@/contexts/ElderlyContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { Card } from '@/components/ui/card';
 import { Heart, Activity, AlertTriangle, Users } from 'lucide-react';
@@ -26,7 +27,7 @@ const Health = () => {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const [realtimeData, setRealtimeData] = useState<any[]>([]);
-  const [selectedPersonId, setSelectedPersonId] = useState<string | null>(null);
+  const { selectedPersonId, setSelectedPersonId } = useElderly();
   const [newAlert, setNewAlert] = useState<any>(null);
   const [dateRange] = useState(getDateRangePreset('last30days'));
   const shouldShowTour = useShouldShowTour();

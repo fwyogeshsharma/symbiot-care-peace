@@ -1,3 +1,4 @@
+import { useElderly } from '@/contexts/ElderlyContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { Card } from '@/components/ui/card';
 import { useQuery } from '@tanstack/react-query';
@@ -29,7 +30,7 @@ const Dashboard = () => {
   const { user } = useAuth();
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const [selectedPersonId, setSelectedPersonId] = useState<string | null>(null);
+  const { selectedPersonId, setSelectedPersonId } = useElderly();
   const [dateRange] = useState(getDateRangePreset('today'));
   const [healthChartsOpen, setHealthChartsOpen] = useState(false);
 

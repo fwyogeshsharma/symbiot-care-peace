@@ -49,7 +49,7 @@ export const METRIC_REGISTRY: Record<string, MetricDescriptor> = {
   hydration: { label: 'Hydration', valueKey: 'liters', unit: 'L', precision: 2, group: 'activity' },
 
   weight: { label: 'Weight', valueKey: 'kg', unit: 'kg', precision: 1, group: 'body' },
-  height: { label: 'Height', valueKey: 'meters', unit: 'm', precision: 2, group: 'body' },
+  height: { label: 'Height', valueKey: 'meters', unit: '', precision: 2, group: 'body' },  // shown as ft/in
   body_fat: { label: 'Body fat', valueKey: 'percentage', unit: '%', precision: 1, group: 'body' },
   lean_body_mass: { label: 'Lean body mass', valueKey: 'kg', unit: 'kg', precision: 1, group: 'body' },
   bone_mass: { label: 'Bone mass', valueKey: 'kg', unit: 'kg', precision: 1, group: 'body' },
@@ -219,6 +219,15 @@ export const formatMetricValue = (dataType: string, value: unknown, unit?: strin
     if (kg === null) return '—';
     const pounds = isWeightPounds(unit) ? kg : kilogramsToPounds(kg);
     return pounds.toFixed(descriptor.precision);
+  }
+
+  if (dataType === 'height') {
+    const raw = metricNumber(dataType, value);
+    if (raw === null) return '—';
+    const meters = unit?.toLowerCase().trim() === 'cm' ? raw / 100 : raw;
+    // Round the total first, so 71.6 in reads as 6 ft 0 in rather than 5 ft 12 in.
+    const inches = Math.round(meters / 0.0254);
+    return `${Math.floor(inches / 12)} ft ${inches % 12} in`;
   }
 
   if (dataType === 'blood_pressure' && record) {

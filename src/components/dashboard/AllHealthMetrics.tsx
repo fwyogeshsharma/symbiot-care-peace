@@ -18,6 +18,7 @@ import {
   metricNumber,
   type MetricDescriptor,
 } from '@/lib/healthMetrics';
+import { getPreferredRange } from '@/lib/preferredRanges';
 import { checkNativeHealthPermissions } from '@/lib/capacitor/backgroundSync';
 
 interface AllHealthMetricsProps {
@@ -248,7 +249,9 @@ const AllHealthMetrics = ({ selectedPersonId }: AllHealthMetricsProps) => {
         descriptor,
         latest,
         count: latest?.reading_count ?? 0,
-        unit: dataType === 'weight' ? 'lbs' : (latest?.latest_unit || descriptor.unit),
+        // Height's "ft"/"in" are part of the formatted value, so it takes no separate unit.
+        unit:
+          dataType === 'weight' ? 'lbs' : dataType === 'height' ? '' : latest?.latest_unit || descriptor.unit,
         series,
         blocked:
           !latest && !!permission && !!permissions && !permissions.granted.includes(permission),
@@ -428,6 +431,12 @@ const AllHealthMetrics = ({ selectedPersonId }: AllHealthMetricsProps) => {
                           </Badge>
                         )}
                       </div>
+
+                      {getPreferredRange(metric.dataType) && (
+                        <p className="text-[11px] text-muted-foreground">
+                          {t('healthMetrics.preferredRange', 'Preferred')}: {getPreferredRange(metric.dataType)!.label}
+                        </p>
+                      )}
 
                       {/* Two points is the minimum that says anything about direction. */}
                       {metric.series.length > 1 && (

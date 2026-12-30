@@ -59,7 +59,7 @@ const SupportedDevices = () => {
     queryKey: ['supported-device-companies'],
     queryFn: async () => {
       // Filter to only show specific companies
-      const allowedCompanies = ['apple', 'fitbit', 'ring', 'withings', 'philips', 'purple air', 'purpleair'];
+      const allowedCompanies = ['apple', 'fitbit', 'ring', 'withings', 'philips', 'purple air', 'purpleair', 'medical guardian', 'lively', 'hero', 'omron'];
 
       // First, get all active companies
       const { data: companies, error: companiesError } = await supabase

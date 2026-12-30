@@ -1085,7 +1085,7 @@
     "discovery": {
       "title": "Descubrir Nuevo Dispositivo",
       "description": "Ingrese los detalles del dispositivo para iniciar el proceso de emparejamiento",
-      "deviceId": "ID del Dispositivo *",
+      "deviceId": "ID del Dispositivo*",
       "deviceIdPlaceholder": "ej. SENSOR-12345 o dirección MAC",
       "deviceType": "Tipo de Dispositivo (Opcional)",
       "selectDeviceType": "Seleccionar tipo de dispositivo",

@@ -1132,7 +1132,7 @@
     "discovery": {
       "title": "Discover New Device",
       "description": "Enter device details to start the pairing process",
-      "deviceId": "Device ID *",
+      "deviceId": "Device ID*",
       "deviceIdPlaceholder": "e.g., SENSOR-12345 or MAC address",
       "deviceType": "Device Type (Optional)",
       "selectDeviceType": "Select device type",

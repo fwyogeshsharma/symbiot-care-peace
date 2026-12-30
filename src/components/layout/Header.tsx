@@ -361,25 +361,35 @@ const Header = ({ showBackButton = false, title, subtitle }: HeaderProps) => {
           <span className="hidden xl:inline">{t('nav.help')}</span>
         )}
       </Button>
-      <Button
-        data-tour="user-menu"
-        variant={isActive('/profile') ? 'default' : 'ghost'}
-        size={isMobile ? 'default' : 'sm'}
-        onClick={() => navigate('/profile')}
-        className={cn(isMobile ? 'w-full justify-start' : 'gap-2')}
-      >
-        <Avatar className={cn("w-6 h-6 bg-white", isMobile && "mr-2")}>
-          <AvatarImage src={userProfile?.avatar_url || undefined} alt={userProfile?.full_name || 'User'} className="bg-white" />
-          <AvatarFallback className="bg-primary/10 text-primary text-xs">
-            {getInitials(userProfile?.full_name)}
-          </AvatarFallback>
-        </Avatar>
-        {isMobile ? (
-          <span>{userProfile?.full_name || t('nav.profile')}</span>
-        ) : (
-          <span className="hidden xl:inline">{userProfile?.full_name || t('nav.profile')}</span>
+      <div className={cn('flex flex-col gap-0.5', isMobile ? 'items-start' : 'items-center')}>
+        <Button
+          data-tour="user-menu"
+          variant={isActive('/profile') ? 'default' : 'ghost'}
+          size={isMobile ? 'default' : 'sm'}
+          onClick={() => navigate('/profile')}
+          className={cn(isMobile ? 'w-full justify-start' : 'gap-2')}
+        >
+          <Avatar className={cn("w-6 h-6 bg-white", isMobile && "mr-2")}>
+            <AvatarImage src={userProfile?.avatar_url || undefined} alt={userProfile?.full_name || 'User'} className="bg-white" />
+            <AvatarFallback className="bg-primary/10 text-primary text-xs">
+              {getInitials(userProfile?.full_name)}
+            </AvatarFallback>
+          </Avatar>
+          {isMobile ? (
+            <span>{userProfile?.full_name || t('nav.profile')}</span>
+          ) : (
+            <span className="hidden xl:inline">{userProfile?.full_name || t('nav.profile')}</span>
+          )}
+        </Button>
+        {userRole && (
+          <Badge
+            className={cn(getRoleColor(userRole), 'text-[10px] px-2 py-0', isMobile && 'ml-4')}
+            style={getRoleStyle(userRole)}
+          >
+            {t(`auth.roles.${userRole}`, { defaultValue: userRole })}
+          </Badge>
         )}
-      </Button>
+      </div>
     </>
   );
 
@@ -428,21 +438,11 @@ const Header = ({ showBackButton = false, title, subtitle }: HeaderProps) => {
 
           {/* Right side - Desktop Navigation */}
           <div className="hidden lg:flex items-center gap-3">
-            {userRole && (
-              <Badge className={`${getRoleColor(userRole)}`} style={getRoleStyle(userRole)}>
-                {t(`auth.roles.${userRole}`, { defaultValue: userRole })}
-              </Badge>
-            )}
             <NavButtons />
           </div>
 
           {/* Right side - Mobile/Tablet */}
           <div className="flex lg:hidden items-center gap-2">
-            {userRole && (
-              <Badge className={`${getRoleColor(userRole)} text-xs hidden sm:flex`} style={getRoleStyle(userRole)}>
-                {t(`auth.roles.${userRole}`, { defaultValue: userRole })}
-              </Badge>
-            )}
             <Sheet>
               <SheetTrigger asChild>
                 <Button variant="ghost" size="sm">
@@ -451,13 +451,6 @@ const Header = ({ showBackButton = false, title, subtitle }: HeaderProps) => {
               </SheetTrigger>
               <SheetContent side="right" className="w-[250px] sm:w-[300px]">
                 <div className="flex flex-col gap-4 mt-8">
-                  {userRole && (
-                    <div className="pb-4 border-b">
-                      <Badge className={`${getRoleColor(userRole)}`} style={getRoleStyle(userRole)}>
-                        {t(`auth.roles.${userRole}`, { defaultValue: userRole })}
-                      </Badge>
-                    </div>
-                  )}
                   <NavButtons isMobile />
                 </div>
               </SheetContent>

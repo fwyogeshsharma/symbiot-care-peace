@@ -28,6 +28,8 @@ export const ToiletSeatActivity = ({ selectedPerson, dateRange }: ToiletSeatActi
           devices!inner(device_type)
         `)
         .eq('devices.device_type', 'toilet_seat')
+        // One 'usage' row is one visit; other data types must not be counted as visits.
+        .eq('data_type', 'usage')
         .gte('recorded_at', dateRange.from.toISOString())
         .lte('recorded_at', dateRange.to.toISOString())
         .order('recorded_at', { ascending: true });

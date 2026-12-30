@@ -30,6 +30,7 @@ import { ReportViewer } from '@/components/reports/ReportViewer';
 import { ReportSubscriptionManager } from '@/components/reports/ReportSubscriptionManager';
 import { Footer } from '@/components/Footer';
 import { toast } from 'sonner';
+import { useElderly } from '@/contexts/ElderlyContext';
 
 const Reports = () => {
   const { t } = useTranslation();
@@ -38,7 +39,13 @@ const Reports = () => {
     from: new Date(new Date().setDate(new Date().getDate() - 30)),
     to: new Date(),
   });
-  const [selectedPerson, setSelectedPerson] = useState<string>('all');
+  const { selectedPersonId, setSelectedPersonId } = useElderly();
+  const [showAll, setShowAll] = useState(false);
+  const selectedPerson = showAll ? 'all' : selectedPersonId ?? 'all';
+  const setSelectedPerson = (id: string) => {
+    setShowAll(id === 'all');
+    if (id !== 'all') setSelectedPersonId(id);
+  };
   const [currentReport, setCurrentReport] = useState<string | null>(null);
   const [reportViewerOpen, setReportViewerOpen] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
@@ -55,25 +62,6 @@ const Reports = () => {
     },
     enabled: !!user?.id,
   });
-
-  // Auto-select person when data loads
-  useEffect(() => {
-    if (elderlyPersons.length > 0 && selectedPerson === 'all') {
-      // Check if logged-in user is in the list
-      const loggedInPerson = elderlyPersons.find((person: any) => person.id === user?.id);
-
-      if (loggedInPerson) {
-        // Select the logged-in user if they're in the list
-        setSelectedPerson(loggedInPerson.id);
-      } else if (elderlyPersons.length === 1) {
-        // If only one person, select them
-        setSelectedPerson(elderlyPersons[0].id);
-      } else {
-        // Otherwise select the first person in the list
-        setSelectedPerson(elderlyPersons[0].id);
-      }
-    }
-  }, [elderlyPersons, user?.id]);
 
   const reportCategories = [
     {

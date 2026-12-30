@@ -1077,7 +1077,7 @@
     "discovery": {
       "title": "Neues Gerät Entdecken",
       "description": "Geben Sie Gerätedetails ein, um den Kopplungsprozess zu starten",
-      "deviceId": "Geräte-ID *",
+      "deviceId": "Geräte-ID*",
       "deviceIdPlaceholder": "z.B. SENSOR-12345 oder MAC-Adresse",
       "deviceType": "Gerätetyp (Optional)",
       "selectDeviceType": "Gerätetyp auswählen",

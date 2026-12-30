@@ -158,7 +158,7 @@ const DeviceTypesManagement = () => {
                   <form onSubmit={handleSubmit} className="space-y-4">
                     <div className="grid grid-cols-2 gap-4">
                       <div className="space-y-2">
-                        <Label htmlFor="code">Code *</Label>
+                        <Label htmlFor="code">Code*</Label>
                         <Input
                           id="code"
                           value={formData.code}
@@ -170,7 +170,7 @@ const DeviceTypesManagement = () => {
                       </div>
 
                       <div className="space-y-2">
-                        <Label htmlFor="name">Name *</Label>
+                        <Label htmlFor="name">Name*</Label>
                         <Input
                           id="name"
                           value={formData.name}
@@ -204,7 +204,7 @@ const DeviceTypesManagement = () => {
                       </div>
 
                       <div className="space-y-2">
-                        <Label htmlFor="category">Category *</Label>
+                        <Label htmlFor="category">Category*</Label>
                         <Select
                           value={formData.category}
                           onValueChange={(value) => setFormData({ ...formData, category: value })}
@@ -225,7 +225,7 @@ const DeviceTypesManagement = () => {
                     </div>
 
                     <div className="space-y-2">
-                      <Label htmlFor="data_frequency_per_day">Data Frequency (per 24h) *</Label>
+                      <Label htmlFor="data_frequency_per_day">Data Frequency (per 24h)*</Label>
                       <Input
                         id="data_frequency_per_day"
                         type="number"

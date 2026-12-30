@@ -269,6 +269,80 @@ function getDefaultUnit(dataType: string): string {
   return units[dataType] || '';
 }
 
+const between = (min: number, max: number) => min + Math.random() * (max - min);
+const SLEEP_TYPES = ['sleep', 'sleep_quality', 'sleep_stage'];
+
+// Sleep happens once a night and toilet visits a few times a day, so neither follows the
+// fixed sampling interval the other metrics use.
+const nightlySleep = (device: any, days: number, dataTypes: string[]): any[] => {
+  const rows: any[] = [];
+  for (let d = days - 1; d >= 0; d--) {
+    const start = new Date();
+    start.setDate(start.getDate() - d - 1);
+    start.setHours(22, Math.floor(between(0, 60)), 0, 0);
+    const inBed = Math.round(between(390, 510));
+    const efficiency = Math.round(between(78, 92));
+    const awake = Math.round(inBed * (1 - efficiency / 100));
+    const deep = Math.round(inBed * between(0.13, 0.19));
+    const rem = Math.round(inBed * between(0.17, 0.22));
+    const end = new Date(start.getTime() + inBed * 60000);
+    if (end > new Date()) continue;
+
+    const values: Record<string, any> = {
+      sleep: {
+        start: start.toISOString(),
+        duration_minutes: inBed,
+        sleep_efficiency_percentage: efficiency,
+        awakenings_count: Math.round(between(1, 4)),
+        stage_minutes: {
+          deep_minutes: deep,
+          rem_minutes: rem,
+          light_minutes: inBed - deep - rem - awake,
+          awake_minutes: awake,
+        },
+      },
+      sleep_quality: { score: efficiency },
+    };
+    for (const type of dataTypes) {
+      if (!values[type]) continue;
+      rows.push({
+        device_id: device.id,
+        elderly_person_id: device.elderly_person_id,
+        data_type: type,
+        value: values[type],
+        unit: type === 'sleep' ? 'minutes' : '%',
+        recorded_at: end.toISOString(),
+      });
+    }
+  }
+  return rows;
+};
+
+// 5-7 visits a day: mostly daytime, at most one or two at night.
+const toiletVisits = (device: any, days: number): any[] => {
+  const rows: any[] = [];
+  for (let d = days - 1; d >= 0; d--) {
+    const hours = [7, 10, 13, 16, 20];
+    if (Math.random() < 0.7) hours.push(2);
+    if (Math.random() < 0.4) hours.push(22);
+    for (const hour of hours) {
+      const at = new Date();
+      at.setDate(at.getDate() - d);
+      at.setHours(hour, Math.floor(between(0, 60)), 0, 0);
+      if (at > new Date()) continue;
+      rows.push({
+        device_id: device.id,
+        elderly_person_id: device.elderly_person_id,
+        data_type: 'usage',
+        value: { duration: Math.round(between(2, 7)) },
+        unit: 'minutes',
+        recorded_at: at.toISOString(),
+      });
+    }
+  }
+  return rows;
+};
+
 // Generate sample data using model specifications
 async function generateSampleDataFromModel(
   supabase: any,
@@ -279,12 +353,14 @@ async function generateSampleDataFromModel(
   intervalHours: number = 2
 ): Promise<any[]> {
   const now = new Date();
-  const sampleData: any[] = [];
+  if (device.device_type === 'toilet_seat') return toiletVisits(device, Math.ceil(hoursBack / 24));
 
   // Use supported data types from the model, or keys from specs
-  const dataTypes = supportedDataTypes.length > 0
+  const allTypes = supportedDataTypes.length > 0
     ? supportedDataTypes
     : Object.keys(modelSpecs);
+  const dataTypes = allTypes.filter((type: string) => !SLEEP_TYPES.includes(type));
+  const sampleData: any[] = nightlySleep(device, Math.ceil(hoursBack / 24), allTypes);
 
   // Fetch geofences for GPS data
   const { data: geofences } = await supabase
@@ -368,11 +444,14 @@ async function generateSampleDataFromDeviceType(
     .eq('elderly_person_id', device.elderly_person_id)
     .eq('is_active', true);
 
+  if (device.device_type === 'toilet_seat') return toiletVisits(device, Math.ceil(hoursBack / 24));
+  sampleData.push(...nightlySleep(device, Math.ceil(hoursBack / 24), dataConfigs.map((c: any) => c.data_type)));
+
   for (let i = hoursBack; i >= 0; i -= intervalHours) {
     const recordedAt = new Date(now.getTime() - i * 60 * 60 * 1000);
     const timeIndex = Math.floor((hoursBack - i) / intervalHours);
 
-    for (const config of dataConfigs) {
+    for (const config of dataConfigs.filter((c: any) => !SLEEP_TYPES.includes(c.data_type))) {
       if (!config.sample_data_config) continue;
 
       let value: any;

@@ -64,6 +64,7 @@ export const ToiletHealthInsights = ({ selectedPerson, dateRange }: ToiletHealth
           devices!inner(device_type)
         `)
         .eq('devices.device_type', 'toilet_seat')
+        .eq('data_type', 'usage')
         .gte('recorded_at', fromDate)
         .lte('recorded_at', toDate)
         .order('recorded_at', { ascending: true });

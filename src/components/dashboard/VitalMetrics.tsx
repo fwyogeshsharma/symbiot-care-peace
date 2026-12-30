@@ -8,6 +8,7 @@ import { isHealthDevice, isHealthDataType } from '@/lib/deviceDataMapping';
 import { Button } from '@/components/ui/button';
 import { useState } from 'react';
 import HealthMetricsCharts from './HealthMetricsCharts';
+import { getPreferredRange } from '@/lib/preferredRanges';
 import { celsiusToFahrenheit, kilogramsToPounds } from '@/lib/unitConversions';
 import { extractNumericValue, extractBloodPressure, extractBooleanValue, extractStringValue } from '@/lib/valueExtractor';
 import { useTranslation } from 'react-i18next';
@@ -625,6 +626,11 @@ const VitalMetrics = ({ selectedPersonId }: VitalMetricsProps) => {
                     <p className="text-xs text-muted-foreground">
                       {getTranslatedDeviceName(item.devices?.device_name)}
                     </p>
+                    {getPreferredRange(item.data_type) && (
+                      <p className="text-xs text-muted-foreground">
+                        {t('healthMetrics.preferredRange', 'Preferred')}: {getPreferredRange(item.data_type)!.label}
+                      </p>
+                    )}
                   </div>
                 </div>
                 <div className="text-right">

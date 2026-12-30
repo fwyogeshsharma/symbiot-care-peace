@@ -1,3 +1,4 @@
+import { useElderly } from '@/contexts/ElderlyContext';
 import { useState, useEffect, useMemo } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
@@ -40,7 +41,7 @@ export default function Tracking() {
   const queryClient = useQueryClient();
   const shouldShowTour = useShouldShowTour();
   const [currentPositionIndex, setCurrentPositionIndex] = useState(0);
-  const [selectedPersonId, setSelectedPersonId] = useState<string | null>(null);
+  const { selectedPersonId, setSelectedPersonId } = useElderly();
   const [dateRange, setDateRange] = useState(getDateRangePreset('today'));
   const [selectedPreset, setSelectedPreset] = useState<string>('today');
   const [activeTab, setActiveTab] = useState<'indoor' | 'outdoor' | 'camera'>('indoor');

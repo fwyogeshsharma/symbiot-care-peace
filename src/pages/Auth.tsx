@@ -12,6 +12,7 @@ import { Navigate, useNavigate } from 'react-router-dom';
 import { z } from 'zod';
 import { supabase } from '@/integrations/supabase/client';
 import { useTranslation } from 'react-i18next';
+import { formatUsPhone, joinAddress, US_PHONE_REGEX, US_ZIP_REGEX } from '@/lib/contactFormat';
 
 const loginSchema = z.object({
   email: z.string().email('Invalid email address'),
@@ -23,7 +24,7 @@ const signupSchema = z.object({
   password: z.string().min(6, 'Password must be at least 6 characters'),
   confirmPassword: z.string().min(6, 'Please confirm your password'),
   fullName: z.string().min(2, 'Name must be at least 2 characters'),
-  phone: z.string().min(10, 'Phone number must be at least 10 digits').regex(/^[0-9+\-\s()]*$/, 'Invalid phone number format'),
+  phone: z.string().regex(US_PHONE_REGEX, 'Phone number must be in the format +1-XXX-YYY-ZZZZ'),
   role: z.enum(['elderly', 'caregiver', 'relative', 'admin']),
   yearOfBirth: z.number({
     required_error: "Year of birth is required",
@@ -32,6 +33,7 @@ const signupSchema = z.object({
   postalAddress: z.string().min(5, 'Postal address must be at least 5 characters'),
   city: z.string().min(2, 'City is required').regex(/^[a-zA-Z\s]+$/, 'City must contain only letters'),
   state: z.string().min(2, 'State/Province is required').regex(/^[a-zA-Z\s]+$/, 'State/Province must contain only letters'),
+  zip: z.string().regex(US_ZIP_REGEX, 'Enter a 5-digit ZIP code'),
   zone: z.string().regex(/^[a-zA-Z\s]*$/, 'Zone must contain only letters').optional(),
   country: z.string().min(2, 'Country is required').regex(/^[a-zA-Z\s]+$/, 'Country must contain only letters'),
 }).refine((data) => data.password === data.confirmPassword, {
@@ -56,6 +58,7 @@ const Auth = () => {
   const [city, setCity] = useState<string>('');
   const [state, setState] = useState<string>('');
   const [zone, setZone] = useState<string>('');
+  const [zip, setZip] = useState<string>('');
   const [country, setCountry] = useState<string>('');
   const [latitude, setLatitude] = useState<number | null>(null);
   const [longitude, setLongitude] = useState<number | null>(null);
@@ -391,6 +394,7 @@ const Auth = () => {
           city,
           state,
           zone: zone || undefined,
+          zip,
           country
         });
         if (!validation.success) {
@@ -403,6 +407,8 @@ const Auth = () => {
           return;
         }
 
+        const fullPostalAddress = joinAddress({ street: postalAddress, city, state, zip });
+
         // First, check if there's an unconfirmed user with this email - update their data if so
         try {
           const cleanupResponse = await supabase.functions.invoke('cleanup-unconfirmed-user', {
@@ -413,7 +419,7 @@ const Auth = () => {
                 phone: phone,
                 role: role,
                 year_of_birth: yearOfBirth ? parseInt(yearOfBirth) : undefined,
-                postal_address: postalAddress,
+                postal_address: fullPostalAddress,
                 city: city,
                 state: state,
                 zone: zone,
@@ -454,6 +460,7 @@ const Auth = () => {
             setCity('');
             setState('');
             setZone('');
+            setZip('');
             setCountry('');
             setLatitude(null);
             setLongitude(null);
@@ -475,7 +482,7 @@ const Auth = () => {
           phone,
           role,
           yearOfBirth ? parseInt(yearOfBirth) : undefined,
-          postalAddress,
+          fullPostalAddress,
           city,
           state,
           zone,
@@ -514,6 +521,7 @@ const Auth = () => {
           setCity('');
           setState('');
           setZone('');
+          setZip('');
           setCountry('');
           setLatitude(null);
           setLongitude(null);
@@ -655,7 +663,7 @@ const Auth = () => {
           {!isLogin && (
             <>
               <div className="space-y-2">
-                <Label htmlFor="fullName">{t('auth.fullName')} *</Label>
+                <Label htmlFor="fullName">{t('auth.fullName')}*</Label>
                 <Input
                   id="fullName"
                   type="text"
@@ -666,18 +674,19 @@ const Auth = () => {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="phone">{t('auth.phone')} *</Label>
+                <Label htmlFor="phone">{t('auth.phone')}*</Label>
                 <Input
                   id="phone"
                   type="tel"
                   value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
+                  onChange={(e) => setPhone(formatUsPhone(e.target.value))}
+                  placeholder="+1-410-555-0123"
                   required
                 />
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="yearOfBirth">Year of Birth *</Label>
+                <Label htmlFor="yearOfBirth">Year of Birth*</Label>
                 <Input
                   id="yearOfBirth"
                   type="number"
@@ -691,7 +700,7 @@ const Auth = () => {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="postalAddress">Postal Address *</Label>
+                <Label htmlFor="postalAddress">Postal Address*</Label>
                 <Input
                   id="postalAddress"
                   type="text"
@@ -704,7 +713,7 @@ const Auth = () => {
 
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label htmlFor="city">City *</Label>
+                  <Label htmlFor="city">City*</Label>
                   <Input
                     id="city"
                     type="text"
@@ -716,7 +725,7 @@ const Auth = () => {
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="state">State/Province *</Label>
+                  <Label htmlFor="state">State/Province*</Label>
                   <Input
                     id="state"
                     type="text"
@@ -726,6 +735,19 @@ const Auth = () => {
                     placeholder="State or Province"
                   />
                 </div>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="zip">ZIP Code*</Label>
+                <Input
+                  id="zip"
+                  type="text"
+                  inputMode="numeric"
+                  value={zip}
+                  onChange={(e) => setZip(e.target.value.replace(/[^\d-]/g, '').slice(0, 10))}
+                  required
+                  placeholder="21046"
+                />
               </div>
 
               <div className="grid grid-cols-2 gap-4">
@@ -741,7 +763,7 @@ const Auth = () => {
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="country">Country *</Label>
+                  <Label htmlFor="country">Country*</Label>
                   <Input
                     id="country"
                     type="text"
@@ -754,7 +776,7 @@ const Auth = () => {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="role">{t('auth.selectRole')} *</Label>
+                <Label htmlFor="role">{t('auth.selectRole')}*</Label>
                 <Select value={role} onValueChange={handleRoleChange} required>
                   <SelectTrigger>
                     <SelectValue />
@@ -770,7 +792,7 @@ const Auth = () => {
           )}
 
           <div className="space-y-2">
-            <Label htmlFor="email">{t('auth.email')} *</Label>
+            <Label htmlFor="email">{t('auth.email')}*</Label>
             <Input
               id="email"
               type="email"
@@ -782,7 +804,7 @@ const Auth = () => {
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="password">{t('auth.password')} *</Label>
+            <Label htmlFor="password">{t('auth.password')}*</Label>
             <div className="relative">
               <Input
                 id="password"
@@ -819,7 +841,7 @@ const Auth = () => {
 
           {!isLogin && (
             <div className="space-y-2">
-              <Label htmlFor="confirmPassword">{t('auth.confirmPassword')} *</Label>
+              <Label htmlFor="confirmPassword">{t('auth.confirmPassword')}*</Label>
               <div className="relative">
                 <Input
                   id="confirmPassword"

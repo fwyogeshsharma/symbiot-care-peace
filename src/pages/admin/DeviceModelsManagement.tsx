@@ -334,7 +334,7 @@ const DeviceModelsManagement = () => {
                     <form onSubmit={handleSubmit} className="space-y-4">
                       <div className="grid grid-cols-2 gap-4">
                         <div className="space-y-2">
-                          <Label htmlFor="code">Code *</Label>
+                          <Label htmlFor="code">Code*</Label>
                           <Input
                             id="code"
                             value={formData.code}
@@ -346,7 +346,7 @@ const DeviceModelsManagement = () => {
                         </div>
 
                         <div className="space-y-2">
-                          <Label htmlFor="name">Name *</Label>
+                          <Label htmlFor="name">Name*</Label>
                           <Input
                             id="name"
                             value={formData.name}
@@ -582,7 +582,7 @@ const DeviceModelsManagement = () => {
 
           <form onSubmit={handleCreateCompany} className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="company-code">Code *</Label>
+              <Label htmlFor="company-code">Code*</Label>
               <Input
                 id="company-code"
                 value={newCompanyData.code}
@@ -596,7 +596,7 @@ const DeviceModelsManagement = () => {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="company-name">Name *</Label>
+              <Label htmlFor="company-name">Name*</Label>
               <Input
                 id="company-name"
                 value={newCompanyData.name}

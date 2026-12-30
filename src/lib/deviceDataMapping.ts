@@ -4,7 +4,7 @@ export const DEVICE_CATEGORIES = {
   SECURITY: 'Security',
   SAFETY: 'Safety',
   HEALTH: 'Health',
-  MEDICAL: 'Medical Device',
+  MEDICAL: 'Health Monitor',
   WEARABLE: 'Wearable Device',
   ENVIRONMENTAL: 'Environmental Sensor',
   SLEEP: 'Sleep Monitor',

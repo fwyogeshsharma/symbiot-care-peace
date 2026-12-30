@@ -21,9 +21,18 @@ interface ElderlyContextType {
 
 const ElderlyContext = createContext<ElderlyContextType | undefined>(undefined);
 
+const STORAGE_KEY = 'symbiot.selectedPersonId';
+
 export const ElderlyProvider = ({ children }: { children: React.ReactNode }) => {
   const { user } = useAuth();
-  const [selectedPersonId, setSelectedPersonId] = useState<string | null>(null);
+  // Remembered across pages and reloads, so every screen opens on the previous person.
+  const [selectedPersonId, setSelectedPersonId] = useState<string | null>(
+    () => localStorage.getItem(STORAGE_KEY)
+  );
+
+  useEffect(() => {
+    if (selectedPersonId) localStorage.setItem(STORAGE_KEY, selectedPersonId);
+  }, [selectedPersonId]);
 
   // Fetch elderly persons based on user access
   const { data: elderlyPersons = [], isLoading, refetch } = useQuery({

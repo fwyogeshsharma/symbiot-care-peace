@@ -53,7 +53,7 @@ export const SleepPatternsReport = ({ selectedPerson, dateRange }: SleepPatterns
 
   // Real per-night stage breakdown from Health Connect, not a synthetic split.
   const stagesData = sleepData
-    .slice(0, 14) // Limit to last 14 days
+    .slice(-14) // Limit to last 14 days
     .map((item) => ({
       date: format(new Date(item.recorded_at), 'dMMM'),
       deep: Math.round(stageMinutes(item.value, 'deep_minutes')),
@@ -87,7 +87,7 @@ export const SleepPatternsReport = ({ selectedPerson, dateRange }: SleepPatterns
 
   // Bedtime patterns from the session's real start timestamp.
   const bedtimeData = sleepData
-    .slice(0, 7)
+    .slice(-7)
     .map(item => {
       const sessionStart = (item.value as any)?.start;
       const start = sessionStart ? new Date(sessionStart) : new Date(item.recorded_at);

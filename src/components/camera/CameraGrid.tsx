@@ -16,37 +16,18 @@ import {
   Grid2X2,
   LayoutGrid
 } from 'lucide-react';
+import SimulatedRoomFeed, { type Room } from './SimulatedRoomFeed';
 
-// Public webcam sources using YouTube embeds
-const PUBLIC_CAMERAS = [
-  {
-    id: 'times-square',
-    name: "Times Square, NYC",
-    location: "New York, USA",
-    embedUrl: "https://www.youtube.com/embed/rnXIjl_Rzy4?autoplay=1&mute=1",
-  },
-  {
-    id: 'jackson-hole',
-    name: "Jackson Hole",
-    location: "Wyoming, USA",
-    embedUrl: "https://www.youtube.com/embed/psfFJR3vZ78?autoplay=1&mute=1",
-  },
-  {
-    id: 'dublin',
-    name: "Dublin Airport",
-    location: "Ireland",
-    embedUrl: "https://www.youtube.com/embed/qZkK5TOwsok?autoplay=1&mute=1",
-  },
-  {
-    id: 'venice',
-    name: "Canal Grande",
-    location: "Venice, Italy",
-    embedUrl: "https://www.youtube.com/embed/HQBcV1V3cF0?autoplay=1&mute=1",
-  },
+// Indoor cameras. These are animated demo feeds until real camera streams are connected.
+const HOME_CAMERAS: { id: string; name: string; location: string; room: Room }[] = [
+  { id: 'living-room', name: 'Living Room', location: 'Ground floor', room: 'living' },
+  { id: 'kitchen', name: 'Kitchen', location: 'Ground floor', room: 'kitchen' },
+  { id: 'bedroom', name: 'Bedroom', location: 'First floor', room: 'bedroom' },
+  { id: 'hallway', name: 'Hallway', location: 'First floor', room: 'hallway' },
 ];
 
 interface CameraCardProps {
-  camera: typeof PUBLIC_CAMERAS[0];
+  camera: typeof HOME_CAMERAS[0];
   isConnected: boolean;
   isLoading: boolean;
   onConnect: () => void;
@@ -124,12 +105,7 @@ const CameraCard = ({
             </div>
           ) : (
             <>
-              <iframe
-                src={camera.embedUrl}
-                className="w-full h-full border-0"
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                allowFullScreen
-              />
+              <SimulatedRoomFeed room={camera.room} />
               {/* Overlay with timestamp */}
               <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 to-transparent px-2 py-1 pointer-events-none">
                 <div className="flex items-center justify-between">
@@ -138,7 +114,7 @@ const CameraCard = ({
                   </p>
                   <span className="text-green-400 text-[10px] font-mono flex items-center gap-1">
                     <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" />
-                    LIVE
+                    DEMO
                   </span>
                 </div>
               </div>
@@ -173,7 +149,7 @@ const CameraGrid = ({ title }: CameraGridProps) => {
   const { t } = useTranslation();
   const [cameraStates, setCameraStates] = useState<Record<string, { isConnected: boolean; isLoading: boolean }>>(() => {
     const initial: Record<string, { isConnected: boolean; isLoading: boolean }> = {};
-    PUBLIC_CAMERAS.forEach(cam => {
+    HOME_CAMERAS.forEach(cam => {
       initial[cam.id] = { isConnected: false, isLoading: false };
     });
     return initial;
@@ -222,7 +198,7 @@ const CameraGrid = ({ title }: CameraGridProps) => {
   };
 
   const handleConnectAll = () => {
-    PUBLIC_CAMERAS.forEach(cam => {
+    HOME_CAMERAS.forEach(cam => {
       setCameraStates(prev => ({
         ...prev,
         [cam.id]: { ...prev[cam.id], isLoading: true }
@@ -232,7 +208,7 @@ const CameraGrid = ({ title }: CameraGridProps) => {
     setTimeout(() => {
       setCameraStates(prev => {
         const newState = { ...prev };
-        PUBLIC_CAMERAS.forEach(cam => {
+        HOME_CAMERAS.forEach(cam => {
           newState[cam.id] = { isConnected: true, isLoading: false };
         });
         return newState;
@@ -242,7 +218,7 @@ const CameraGrid = ({ title }: CameraGridProps) => {
   };
 
   const handleDisconnectAll = () => {
-    PUBLIC_CAMERAS.forEach(cam => {
+    HOME_CAMERAS.forEach(cam => {
       setCameraStates(prev => ({
         ...prev,
         [cam.id]: { isConnected: false, isLoading: false }
@@ -262,7 +238,7 @@ const CameraGrid = ({ title }: CameraGridProps) => {
             <h2 className="text-xl font-semibold">{title || t('tracking.cameraGrid.title')}</h2>
           </div>
           <Badge variant="secondary">
-            {connectedCount}/{PUBLIC_CAMERAS.length} {t('tracking.cameraGrid.active')}
+            {connectedCount}/{HOME_CAMERAS.length} {t('tracking.cameraGrid.active')}
           </Badge>
         </div>
 
@@ -284,7 +260,7 @@ const CameraGrid = ({ title }: CameraGridProps) => {
       {fullscreenCamera ? (
         // Single camera fullscreen view
         <div ref={gridRef} className="w-full">
-          {PUBLIC_CAMERAS.filter(cam => cam.id === fullscreenCamera).map(camera => (
+          {HOME_CAMERAS.filter(cam => cam.id === fullscreenCamera).map(camera => (
             <CameraCard
               key={camera.id}
               camera={camera}
@@ -302,7 +278,7 @@ const CameraGrid = ({ title }: CameraGridProps) => {
       ) : (
         // 2x2 Grid view
         <div ref={gridRef} className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {PUBLIC_CAMERAS.map(camera => (
+          {HOME_CAMERAS.map(camera => (
             <CameraCard
               key={camera.id}
               camera={camera}

@@ -151,7 +151,7 @@ export function getPlaceTypeOptions(): Array<{ value: string; label: string }> {
   return [
     { value: 'home', label: 'Home' },
     { value: 'work', label: 'Work' },
-    { value: 'hospital', label: 'Hospital' },
+    { value: 'hospital', label: "Hospital / Doctor's Clinic" },
     { value: 'park', label: 'Park' },
     { value: 'relative', label: "Relative's Place" },
     { value: 'other', label: 'Other' },
