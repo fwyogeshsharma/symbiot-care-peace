@@ -1,4 +1,5 @@
-import { useState, useEffect } from 'react';
+import { useElderly } from '@/contexts/ElderlyContext';
+import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { FloorPlanGrid } from '@/components/indoor-tracking/FloorPlanGrid';
@@ -29,40 +30,9 @@ export default function IndoorTracking() {
   const navigate = useNavigate();
   const { userRole } = useAuth();
   const [currentPositionIndex, setCurrentPositionIndex] = useState(0);
-  const [selectedPersonId, setSelectedPersonId] = useState<string | null>(null);
+  const { elderlyPersons, selectedPersonId, setSelectedPersonId, isLoading: elderlyLoading } = useElderly();
   const [dateRange, setDateRange] = useState(getDateRangePreset('today'));
   const [selectedPreset, setSelectedPreset] = useState<string>('today');
-
-  // Fetch current user
-  const { data: user } = useQuery({
-    queryKey: ['user'],
-    queryFn: async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      return user;
-    }
-  });
-
-  // Fetch all accessible elderly persons
-  const { data: elderlyPersons = [], isLoading: elderlyLoading } = useQuery({
-    queryKey: ['elderly-persons', user?.id],
-    queryFn: async () => {
-      if (!user?.id) return [];
-      
-      const { data, error } = await supabase
-        .rpc('get_accessible_elderly_persons', { _user_id: user.id });
-      
-      if (error) throw error;
-      return data || [];
-    },
-    enabled: !!user?.id
-  });
-
-  // Auto-select first person if none selected
-  useEffect(() => {
-    if (elderlyPersons.length > 0 && !selectedPersonId) {
-      setSelectedPersonId(elderlyPersons[0].id);
-    }
-  }, [elderlyPersons, selectedPersonId]);
 
   // Fetch floor plan
   const { data: floorPlan, isLoading: floorPlanLoading } = useQuery({

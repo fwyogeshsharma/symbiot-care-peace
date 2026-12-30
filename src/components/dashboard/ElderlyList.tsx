@@ -1,8 +1,11 @@
+import { useQuery } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
 import { Card } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
-import { User } from 'lucide-react';
+import { AlertTriangle, User } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { cn } from '@/lib/utils';
 
 interface ElderlyPerson {
   id: string;
@@ -21,6 +24,26 @@ interface ElderlyListProps {
 
 const ElderlyList = ({ elderlyPersons, selectedPersonId, onSelectPerson, variant = 'grid' }: ElderlyListProps) => {
   const { t } = useTranslation();
+  // Who has a critical alert that nobody has resolved yet. Refreshed so a new one shows up
+  // while the page is left open.
+  const personIds = elderlyPersons.map((person) => person.id);
+  const { data: criticalIds = [] } = useQuery({
+    queryKey: ['critical-alert-people', personIds],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('alerts')
+        .select('elderly_person_id')
+        .in('elderly_person_id', personIds)
+        .eq('severity', 'critical')
+        .is('resolved_at', null)
+        .or('status.is.null,status.neq.resolved');
+      if (error) throw error;
+      return (data ?? []).map((alert) => alert.elderly_person_id);
+    },
+    enabled: personIds.length > 0,
+    refetchInterval: 30 * 1000,
+  });
+
   const getInitials = (name: string) => {
     return name
       .split(' ')
@@ -41,15 +64,19 @@ const ElderlyList = ({ elderlyPersons, selectedPersonId, onSelectPerson, variant
         </div>
       ) : (
         <div className={variant === 'list' ? 'flex flex-col gap-3' : 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3'}>
-          {elderlyPersons.map((person) => (
+          {elderlyPersons.map((person) => {
+            const isCritical = criticalIds.includes(person.id);
+            const isSelected = selectedPersonId === person.id;
+            return (
             <div
               key={person.id}
               onClick={() => onSelectPerson(selectedPersonId === person.id ? null : person.id)}
-              className={`border rounded-lg hover:shadow-md hover:border-primary/50 transition-all cursor-pointer overflow-hidden ${
-                selectedPersonId === person.id
-                  ? 'ring-2 ring-primary bg-primary/5 border-primary'
-                  : 'hover:bg-accent/50'
-              }`}
+              className={cn(
+                'border rounded-lg hover:shadow-md hover:border-primary/50 transition-all cursor-pointer overflow-hidden',
+                isSelected ? 'ring-2 ring-primary bg-primary/5 border-primary' : 'hover:bg-accent/50',
+                // Comes last so the red outline wins over the selected and hover colours.
+                isCritical && 'ring-2 ring-destructive border-destructive hover:border-destructive'
+              )}
             >
               <div className="flex items-stretch">
                 {/* Photo section - responsive width */}
@@ -73,6 +100,12 @@ const ElderlyList = ({ elderlyPersons, selectedPersonId, onSelectPerson, variant
                   </h4>
 
                   <div className="flex items-center flex-wrap gap-1.5">
+                    {isCritical && (
+                      <Badge variant="destructive" className="text-xs whitespace-nowrap">
+                        <AlertTriangle className="w-3 h-3 mr-1" />
+                        {t('movement.elderlyList.criticalAlert', 'Critical alert')}
+                      </Badge>
+                    )}
                     <Badge
                       variant="outline"
                       className={`text-xs whitespace-nowrap ${person.status === 'active' ? 'border-success text-success' : 'border-muted'}`}
@@ -89,7 +122,8 @@ const ElderlyList = ({ elderlyPersons, selectedPersonId, onSelectPerson, variant
                 </div>
               </div>
             </div>
-          ))}
+            );
+          })}
         </div>
       )}
     </Card>

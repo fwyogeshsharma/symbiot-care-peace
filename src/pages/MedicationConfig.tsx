@@ -1,7 +1,5 @@
+import { useElderly } from '@/contexts/ElderlyContext';
 import { useState } from 'react';
-import { useAuth } from '@/contexts/AuthContext';
-import { useQuery } from '@tanstack/react-query';
-import { supabase } from '@/integrations/supabase/client';
 import Header from '@/components/layout/Header';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -31,21 +29,9 @@ interface MedicationSchedule {
 
 export default function MedicationConfig() {
   const { t } = useTranslation();
-  const { user } = useAuth();
-  const [selectedPersonId, setSelectedPersonId] = useState<string>('');
+  const { elderlyPersons, selectedPersonId, setSelectedPersonId } = useElderly();
   const [showAddDialog, setShowAddDialog] = useState(false);
   const [editSchedule, setEditSchedule] = useState<MedicationSchedule | null>(null);
-
-  const { data: elderlyPersons } = useQuery({
-    queryKey: ['elderly-persons', user?.id],
-    queryFn: async () => {
-      if (!user?.id) return [];
-      const { data, error } = await supabase.rpc('get_accessible_elderly_persons', { _user_id: user.id });
-      if (error) throw error;
-      return data || [];
-    },
-    enabled: !!user?.id,
-  });
 
   const handleEdit = (schedule: MedicationSchedule) => {
     setEditSchedule(schedule);
@@ -72,7 +58,7 @@ export default function MedicationConfig() {
           <CardContent>
             <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
               <div className="w-full sm:w-[300px]">
-                <Select value={selectedPersonId} onValueChange={setSelectedPersonId}>
+                <Select value={selectedPersonId ?? ''} onValueChange={setSelectedPersonId}>
                   <SelectTrigger>
                     <SelectValue placeholder={t('medication.config.selectPerson')} />
                   </SelectTrigger>

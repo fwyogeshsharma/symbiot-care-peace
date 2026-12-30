@@ -45,11 +45,13 @@ interface Reading {
   value: unknown;
   unit: string | null;
   recorded_at: string;
+  device_id: string | null;
 }
 
 interface Device {
   id: string;
   device_name: string;
+  device_type: string;
 }
 
 const ALL_DEVICES = 'all';
@@ -115,7 +117,7 @@ const AllHealthMetrics = ({ selectedPersonId }: AllHealthMetricsProps) => {
 
       const { data, error } = await supabase
         .from('devices')
-        .select('id, device_name')
+        .select('id, device_name, device_type')
         .eq('elderly_person_id', selectedPersonId)
         .order('device_name');
 
@@ -172,7 +174,7 @@ const AllHealthMetrics = ({ selectedPersonId }: AllHealthMetricsProps) => {
 
       let query = supabase
         .from('device_data')
-        .select('data_type, value, unit, recorded_at')
+        .select('data_type, value, unit, recorded_at, device_id')
         .eq('elderly_person_id', selectedPersonId)
         .gte('recorded_at', since);
 
@@ -189,6 +191,54 @@ const AllHealthMetrics = ({ selectedPersonId }: AllHealthMetricsProps) => {
     },
     enabled: !!selectedPersonId,
   });
+
+  const { data: deviceTypeNames = {} } = useQuery({
+    queryKey: ['device-type-names'],
+    staleTime: 10 * 60 * 1000,
+    queryFn: async (): Promise<Record<string, string>> => {
+      const { data, error } = await supabase.from('device_types').select('code, name');
+      if (error) throw error;
+      return Object.fromEntries((data ?? []).map((type) => [type.code, type.name]));
+    },
+  });
+
+  // The summary RPC does not say which device sent each latest reading, and that reading can
+  // be older than the raw rows fetched above, so look the senders up by their timestamps.
+  const latestTimes = (rollups ?? []).map((r) => r.latest_recorded_at);
+  const { data: latestSenders = [] } = useQuery({
+    queryKey: ['all-health-metrics', selectedPersonId, deviceFilter, 'senders', latestTimes],
+    queryFn: async () => {
+      let query = supabase
+        .from('device_data')
+        .select('data_type, device_id, recorded_at')
+        .eq('elderly_person_id', selectedPersonId!)
+        .in('recorded_at', latestTimes);
+
+      if (deviceFilter) {
+        query = query.eq('device_id', deviceFilter);
+      }
+
+      const { data, error } = await query;
+      if (error) throw error;
+      return data ?? [];
+    },
+    enabled: !!selectedPersonId && latestTimes.length > 0,
+  });
+
+  /** "Device name · Type" of whatever sent this metric's latest reading, if known. */
+  const sourceLabel = (latest: MetricRollup): string | null => {
+    const time = new Date(latest.latest_recorded_at).getTime();
+    const sender = [...latestSenders, ...readings].find(
+      (row) => row.data_type === latest.data_type && new Date(row.recorded_at).getTime() === time
+    );
+    const device = devices.find((d) => d.id === sender?.device_id);
+    if (!device) return null;
+
+    const type = deviceTypeNames[device.device_type] ?? device.device_type.replace(/_/g, ' ');
+    return type.toLowerCase() === device.device_name.toLowerCase()
+      ? device.device_name
+      : `${device.device_name} · ${type}`;
+  };
 
   // Null on web, where there are no Health Connect permissions to report on.
   const { data: permissions } = useQuery({
@@ -470,6 +520,11 @@ const AllHealthMetrics = ({ selectedPersonId }: AllHealthMetricsProps) => {
                             ? t('dashboard.allMetrics.permissionNeeded', 'Permission needed')
                             : t('dashboard.allMetrics.notRecorded', 'Not recorded')}
                       </p>
+                      {metric.latest && sourceLabel(metric.latest) && (
+                        <p className="!mt-0.5 truncate text-[11px] font-medium" title={sourceLabel(metric.latest)!}>
+                          {sourceLabel(metric.latest)}
+                        </p>
+                      )}
                     </div>
                   ))}
                 </div>

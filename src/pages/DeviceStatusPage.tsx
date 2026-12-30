@@ -1,7 +1,5 @@
-import { useState, useEffect } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
+import { useElderly } from '@/contexts/ElderlyContext';
 import DeviceStatus from '@/components/dashboard/DeviceStatus';
 import Header from '@/components/layout/Header';
 import ElderlyList from '@/components/dashboard/ElderlyList';
@@ -16,30 +14,11 @@ import { Footer } from '@/components/Footer';
 
 const DeviceStatusPage = () => {
   const { t } = useTranslation();
-  const { user, userRole } = useAuth();
+  const { userRole } = useAuth();
   const navigate = useNavigate();
-  const [selectedPersonId, setSelectedPersonId] = useState<string | null>(null);
+  // Shared with the other pages, so this opens on whoever was last selected.
+  const { elderlyPersons, selectedPersonId, setSelectedPersonId } = useElderly();
   const shouldShowTour = useShouldShowTour();
-
-  const { data: elderlyPersons = [] } = useQuery({
-    queryKey: ['elderly-persons', user?.id],
-    queryFn: async () => {
-      if (!user?.id) return [];
-      
-      const { data, error } = await supabase
-        .rpc('get_accessible_elderly_persons', { _user_id: user.id });
-      
-      if (error) throw error;
-      return data || [];
-    },
-    enabled: !!user?.id
-  });
-
-  useEffect(() => {
-    if (elderlyPersons.length > 0 && !selectedPersonId) {
-      setSelectedPersonId(elderlyPersons[0].id);
-    }
-  }, [elderlyPersons, selectedPersonId]);
 
   return (
     <div className="min-h-screen bg-background">
