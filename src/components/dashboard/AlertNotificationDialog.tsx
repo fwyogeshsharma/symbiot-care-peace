@@ -1,4 +1,6 @@
 import { useState, useEffect } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useAuth } from '@/contexts/AuthContext';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -160,5 +162,89 @@ export const AlertNotificationDialog = ({ newAlert, onClose, onAcknowledge }: Al
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+};
+
+// Alerts raised shortly before the app was opened still pop up.
+const LOOKBACK_MS = 5 * 60 * 1000;
+
+/**
+ * Shows the popup for alerts Supabase addressed to this user. Who that is gets decided in the
+ * database (populate_alert_recipients); this only listens and displays.
+ */
+export const AlertNotifications = () => {
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+  const [since] = useState(() => new Date(Date.now() - LOOKBACK_MS).toISOString());
+  const [dismissed, setDismissed] = useState<string[]>([]);
+
+  const { data: newAlerts = [], refetch } = useQuery({
+    queryKey: ['popup-alerts', user?.id, since],
+    queryFn: async (): Promise<Alert[]> => {
+      const { data, error } = await supabase
+        .from('alert_recipients')
+        .select('alerts!inner(*, elderly_persons(full_name))')
+        .eq('user_id', user!.id)
+        .eq('notify', true)
+        .eq('alerts.status', 'active')
+        .gte('alerts.created_at', since);
+      if (error) throw error;
+      return (data ?? []).map((row) => row.alerts as unknown as Alert);
+    },
+    enabled: !!user,
+    // Covers a dropped realtime connection.
+    refetchInterval: 15 * 1000,
+  });
+
+  useEffect(() => {
+    if (!user) return;
+    const channel = supabase
+      .channel('alert-notifications')
+      .on(
+        'postgres_changes',
+        { event: 'INSERT', schema: 'public', table: 'alert_recipients', filter: `user_id=eq.${user.id}` },
+        () => {
+          refetch();
+          queryClient.invalidateQueries({ queryKey: ['alerts'] });
+          queryClient.invalidateQueries({ queryKey: ['critical-alert-people'] });
+        }
+      )
+      .subscribe();
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [user, refetch, queryClient]);
+
+  if (!user) return null;
+
+  // One at a time, critical first, then newest.
+  const pending = newAlerts
+    .filter((alert) => !dismissed.includes(alert.id))
+    .sort((a, b) => b.created_at.localeCompare(a.created_at));
+  const current = pending.find((alert) => alert.severity === 'critical') ?? pending[0] ?? null;
+
+  const handleAcknowledge = async (alertId: string) => {
+    const { error } = await supabase
+      .from('alerts')
+      .update({
+        status: 'acknowledged',
+        acknowledged_at: new Date().toISOString(),
+        acknowledged_by: user.id,
+      })
+      .eq('id', alertId);
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
+    queryClient.invalidateQueries({ queryKey: ['alerts'] });
+  };
+
+  return (
+    <AlertNotificationDialog
+      key={current?.id}
+      newAlert={current}
+      onClose={() => current && setDismissed((ids) => [...ids, current.id])}
+      onAcknowledge={handleAcknowledge}
+    />
   );
 };

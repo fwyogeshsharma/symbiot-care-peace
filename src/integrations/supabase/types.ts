@@ -19,18 +19,21 @@ export type Database = {
           alert_id: string
           created_at: string | null
           id: string
+          notify: boolean
           user_id: string
         }
         Insert: {
           alert_id: string
           created_at?: string | null
           id?: string
+          notify?: boolean
           user_id: string
         }
         Update: {
           alert_id?: string
           created_at?: string | null
           id?: string
+          notify?: boolean
           user_id?: string
         }
         Relationships: [
