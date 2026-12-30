@@ -492,9 +492,10 @@ const AllHealthMetrics = ({ selectedPersonId }: AllHealthMetricsProps) => {
                           : '\u00A0'}
                       </p>
 
-                      {/* Two points is the minimum that says anything about direction. */}
-                      {metric.series.length > 1 && (
-                        <div className="h-10 -mx-1">
+                      {/* Two points is the minimum that says anything about direction. The box is
+                          kept even without a graph, so the lines below align across cards. */}
+                      <div className="h-10 -mx-1">
+                        {metric.series.length > 1 && (
                           <ResponsiveContainer width="100%" height="100%">
                             <LineChart data={metric.series}>
                               <YAxis hide domain={['dataMin', 'dataMax']} />
@@ -508,8 +509,8 @@ const AllHealthMetrics = ({ selectedPersonId }: AllHealthMetricsProps) => {
                               />
                             </LineChart>
                           </ResponsiveContainer>
-                        </div>
-                      )}
+                        )}
+                      </div>
 
                       <p
                         className={`text-[11px] ${
